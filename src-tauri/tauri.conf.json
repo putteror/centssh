@@ -1,0 +1,43 @@
+{
+  "productName": "CentSSH",
+  "version": "1.0.0",
+  "identifier": "com.centssh.desktop",
+  "build": {
+    "frontendDist": "../dist",
+    "beforeBuildCommand": "npm run build",
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:5173"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "CentSSH",
+        "width": 1200,
+        "height": 780,
+        "minWidth": 850,
+        "minHeight": 590,
+        "dragDropEnabled": false
+      }
+    ],
+    "security": {
+      "capabilities": [{
+        "identifier": "main-close",
+        "windows": ["main"],
+        "permissions": ["core:event:allow-listen", "core:event:allow-unlisten", "core:window:allow-destroy"]
+      }],
+      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
+  }
+}
+

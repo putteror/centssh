@@ -1,0 +1,8 @@
+# CentSSH 1.0.0 • Private release candidate
+
+- Prevent accidental transfers with explicit destination confirmation. Track progress, pause, resume or cancel in SFTP.
+- Ask before closing a session with transfers or unsaved edits. On connection loss, dirty editor tabs remain available in memory. Use Copy text before closing. Reconnect starts a new session.
+- Site exports use a field allowlist in both the UI and Rust. Imports are limited to 8 MiB.
+- Windows x64 test packages are unsigned. For local macOS builds see MAC-START.md.
+- Windows loopback tests verified SHA-256 on 1, 5 and 10 GiB round trips, encrypted and unencrypted PEM login, interrupted download, changed host key and simultaneous sessions. Edge tests use simulated IPC.
+- Pending native Mac and Linux validation, native installer and close-window tests, long-duration soak, public signing and notarization. No public release or automatic update service. Use test copies. Remote servers may reject atomic replacement. Forced exit may lose drafts or leave temporary files.

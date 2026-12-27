@@ -1,0 +1,51 @@
+# Node, Rust and Tauri build output
+node_modules/
+dist/
+dist-qa/
+target/
+src-tauri/gen/
+release/
+/CentSSH-Mac.*/
+*.dmg
+*.tsbuildinfo
+
+# Test and local workspace files
+*.log
+coverage/
+playwright-report/
+test-results/
+.codex-attachments/
+.codex/
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# CentSSH user data and transfer staging
+Data/
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.sqlite*-wal
+*.sqlite*-shm
+centssh-sites*.json
+.centssh-*.part
+
+# Local configuration, SSH credentials and signing keys
+.env
+.env.*
+!.env.example
+.ssh/
+id_rsa
+id_dsa
+id_ecdsa
+id_ed25519
+id_ecdsa_sk
+id_ed25519_sk
+*.pem
+*.key
+*.ppk
+*.p8
+*.p12
+*.pfx
+*.keychain-db
