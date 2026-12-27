@@ -1,4 +1,4 @@
-# CentSSH 1.0.0 สำหรับทดลองบน Mac
+# CentSSH 1.0.2 สำหรับทดลองบน Mac
 
 1. แตก ZIP ไปยังโฟลเดอร์ที่เขียนได้ ต้องมีอินเทอร์เน็ตสำหรับดาวน์โหลด dependencies, Node.js 24 พร้อม npm, Rust stable ผ่าน rustup และ Xcode Command Line Tools
 2. เปิด Terminal ที่โฟลเดอร์ซึ่งมีไฟล์ Build-Mac.command แล้วพิมพ์ `bash Build-Mac.command` หรือดับเบิลคลิกสคริปต์ หากขาดเครื่องมือให้ติดตั้งตามข้อความแล้วเปิดใหม่

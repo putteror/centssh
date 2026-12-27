@@ -1,3 +1,11 @@
+# CentSSH 1.0.2 • Terminal paste
+
+Queued Unicode paste chunks, terminal redraw and Ctrl+K handling. Mac black-screen report still needs native verification.
+
+# CentSSH 1.0.1 • Terminal clipboard patch
+
+Select terminal text and press Command+C to copy. Command+V pastes with multiline confirmation. Ctrl+C interrupts the remote command. Tested with simulated shortcuts in Edge. Native macOS verification pending.
+
 # CentSSH 1.0.0 • Private release candidate
 
 - Prevent accidental transfers with explicit destination confirmation. Track progress, pause, resume or cancel in SFTP.

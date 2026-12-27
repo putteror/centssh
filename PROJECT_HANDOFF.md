@@ -85,3 +85,9 @@ SFTP ทั้งสองฝั่ง คลิกซ้ำยกเลิก�
 Windows x64 EXE NSIS MSI และ Mac-Build ZIP แบบซอร์สพร้อม Build-Mac.command ใน release ตรวจ ZIP CRC และ Bash syntax พร้อม SHA256SUMS และรายการ dependency Windows/npm แล้ว ยังไม่เผยแพร่
 ผ่าน npm audit, TypeScript/Vite, Edge mock UI (เตือนปิด session และเก็บแท็บ Offline), Rust release loopback SHA-256 ไปกลับ 1/5/10 GiB ผลใน test100.log และทดสอบเพิ่มเติม PEM สองแบบ SSH สอง session ตัดเซิร์ฟเวอร์ระหว่างดาวน์โหลดและกรอง export ใน release1test.log รันแยกชุดใหญ่
 ยังไม่ทดสอบ native close, ติดตั้ง/ถอน, Mac/Linux, โฮสต์ภายนอก, 8–24h soak หรือ Rust advisory audit ไม่ได้ลงนามสาธารณะหรือ notarize ไม่มี remote GitHub สำหรับรัน CI ไม่ได้ทำ auto-update รอช่องทางเผยแพร่ที่ยืนยันแล้ว
+
+## 1.0.1 macOS Terminal
+รับ Command+C/V ที่ Terminal และ native copy/paste โดยตรง คง Ctrl+C และถามก่อนวางหลายบรรทัด ผ่าน npm run build และ Edge จำลอง Meta+C/V กับ clipboard ตรวจวางครั้งเดียว ยกเลิกข้อความหลายบรรทัด และ Ctrl+C ยังไม่ได้ทดสอบ WKWebView หรือ clipboard จริงบน Mac
+
+## 1.0.2 Terminal paste
+แบ่ง write ไม่เกิน 2048 UTF-16 code units ไม่แยก surrogate pair รักษาลำดับการวาง รอ xterm ประมวลผลก่อนอ่านต่อ refresh เมื่อวางและกลับมาโฟกัส ให้ Terminal รับ Ctrl+K ผ่าน TypeScript/Vite และ Edge จำลอง alternate screen, bracketed paste 4000 บรรทัดไทยกับ emoji, redraw และออกจากหน้าจอ GNU nano 7.2 ใน PTY Windows ทดสอบแยก วางหลายบรรทัดและบันทึกได้ ไม่พบจอดำ ยังไม่ได้ยืนยันบน Mac หรือ SSH จริง

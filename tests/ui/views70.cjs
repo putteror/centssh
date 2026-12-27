@@ -15,8 +15,14 @@ const { chromium } = require("playwright-core"),
     });
     await p.addInitScript(() => {
       window.ops = [];
+      window.writes = [];
+      Object.defineProperty(navigator, "clipboard", {value: {
+        writeText: async text => {window.clip = text;},
+        readText: async () => window.clip,
+      }});
       window.__TAURI_INTERNALS__ = {
         invoke: async (_, { op, a }) => {
+          if (op === "write") window.writes.push(a.text);
           if (op === "read" && window.dropSession === a.id) throw Error("Session ended");
           if (op === "next") {
             if (window.bigDrop && a.chunk) {
@@ -32,6 +38,11 @@ if(op==="monitor")return {total:100,idle:45,ram:62,disk:23,uptime:90000,rx:1000,
 if(op==="text")return "mock content"
 if(op==="edit_text"){window.edited=a;return null}
           if (op === "save") window.saved = JSON.parse(a.data);
+          if (op === "read" && window.nanoFrame) {
+            const frame = window.nanoFrame;
+            window.nanoFrame = "";
+            return btoa(frame);
+          }
           if (op === "read" && !window.printed) {
             window.printed = true;
             return btoa("Hello terminal\r\n\x1b[32mGreen\x1b[0m");
@@ -168,6 +179,40 @@ if(op==="edit_text"){window.edited=a;return null}
       "rgb(255, 204, 120)",
     );
 
+    const word = await p.locator(".xterm-rows span").first().boundingBox();
+    await p.mouse.dblclick(word.x + 5, word.y + 5);
+    await p.keyboard.press("Meta+c");
+    assert.equal(await p.evaluate(() => window.clip), "Hello");
+    await p.keyboard.press("Meta+v");
+    await p.evaluate(() => window.clip = "first\nsecond");
+    p.once("dialog", d => d.dismiss());
+    await p.keyboard.press("Meta+v");
+    await p.locator(".terminal-host textarea").evaluate(el => {
+      const clipboardData = new DataTransfer();
+      clipboardData.setData("text/plain", "native");
+      el.dispatchEvent(new ClipboardEvent("paste", {clipboardData, bubbles:true, cancelable:true}));
+    });
+    await p.keyboard.press("Control+c");
+    await p.waitForFunction(() => window.writes.includes("\x03"));
+    assert.deepEqual(await p.evaluate(() => window.writes), ["Hello","native","\x03"]);
+    console.log("PASS Command C/V, native paste, multiline cancellation and Ctrl+C");
+    await p.evaluate(() => {
+      window.nanoFrame = "\x1b[?1049h\x1b[?2004h\x1b[2J\x1b[HGNU nano 7.2\r\n";
+      window.writes = [];
+      window.clip = "a".repeat(2041) + "🙂\n" + "ทดสอบ\n".repeat(4000);
+    });
+    await p.locator(".xterm-rows").getByText("GNU nano").waitFor();
+    p.once("dialog", d => d.accept());
+    await p.keyboard.press("Meta+v");
+    await p.keyboard.press("Control+k");
+    await p.waitForFunction(() => window.writes.includes("\x0b"));
+    assert(await p.evaluate(() => window.writes.every(s => s.length <= 2048 && !/[\uD800-\uDBFF]$/.test(s))
+      && window.writes.join("") === "\x1b[200~" + window.clip.replaceAll("\n", "\r") + "\x1b[201~\x0b"));
+    await p.evaluate(() => window.nanoFrame = "\x1b[2J\x1b[HGNU nano 7.2\r\nEND-PASTE");
+    await p.locator(".xterm-rows").getByText("END-PASTE").waitFor();
+    await p.evaluate(() => window.nanoFrame = "\x1b[?2004l\x1b[?1049l");
+    await p.locator(".xterm-rows").getByText("Hello terminal").waitFor();
+    console.log("PASS alternate screen, Unicode bracketed paste, Ctrl+K, redraw and exit");
     await p.locator('nav button[title="SFTP"]').click();
     await p.locator(".files table").first().waitFor();
     p.once("dialog", (d) => d.accept());

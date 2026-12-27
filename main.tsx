@@ -92,14 +92,17 @@ function Shell({ id, fail, cfg, choose }) {
     setMenu(null);
     const t = term.current;
     try {
-      if (copy) await navigator.clipboard.writeText(t.getSelection());
+      if (copy) {
+        if (!t.hasSelection()) return;
+        await navigator.clipboard.writeText(t.getSelection());
+      }
       else {
         const value = await navigator.clipboard.readText();
-        if (allow(value)) t.paste(value);
+        if (term.current === t && el.current?.isConnected && value && allow(value)) t.paste(value);
       }
       t.focus();
     } catch {
-      alert("Clipboard unavailable. Use your keyboard shortcut.");
+      alert("Clipboard access was denied. Try the system Edit menu.");
     }
   }
   const el = useRef(null),
@@ -120,8 +123,28 @@ function Shell({ id, fail, cfg, choose }) {
       writes = Promise.resolve();
     const send = (op, data) => {
       writes = writes
-        .then(() => alive && call(op, { id, ...data }))
-        .catch(fail);
+        .then(async () => {
+          if (!alive) return;
+          if (op !== "write" || data.text.length <= 2048) {
+            await call(op, { id, ...data });
+            return;
+          }
+          // Release the SSH session lock between chunks so nano can redraw.
+          // Keep the complete bracketed paste ahead of later keystrokes.
+          const text = data.text;
+          for (let start = 0; alive && start < text.length;) {
+            let end = Math.min(start + 2048, text.length);
+            if (end < text.length && /[\uD800-\uDBFF]/.test(text[end - 1])) end--;
+            await call("write", { id, text: text.slice(start, end) });
+            start = end;
+          }
+        })
+        .catch(e => {
+          if (alive) {
+            alive = false;
+            fail(e);
+          }
+        });
     };
     t.onData((text) => send("write", { text }));
     t.onResize((d) => send("size", d));
@@ -136,11 +159,38 @@ function Shell({ id, fail, cfg, choose }) {
       }
     });
     const node = el.current;
-    const paste = (e) => {
-      if (!allow(e.clipboardData.getData("text/plain"))) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-      }
+    let repaint = 0;
+    const redraw = () => {
+      cancelAnimationFrame(repaint);
+      repaint = requestAnimationFrame(() => {
+        if (alive && node.clientWidth && node.clientHeight) t.refresh(0, t.rows - 1);
+      });
+    };
+    window.addEventListener("focus", redraw);
+    document.addEventListener("visibilitychange", redraw);
+    node.addEventListener("paste", redraw, true);
+    // WKWebView may deliver a native Edit event instead of a Command keydown.
+    const command = (e: KeyboardEvent) => {
+      if (!e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.isComposing) return;
+      const key = e.key.toLowerCase();
+      if (key !== "c" && key !== "v") return;
+      if (key === "c" && !t.hasSelection()) return;
+      if (!navigator.clipboard) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (!e.repeat) void clipboard(key === "c").then(redraw);
+    };
+    const copySelection = (e: ClipboardEvent) => {
+      if (!e.clipboardData || !t.hasSelection()) return;
+      e.clipboardData.setData("text/plain", t.getSelection());
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    };
+    const paste = (e: ClipboardEvent) => {
+      const text = e.clipboardData?.getData("text/plain");
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (text && allow(text)) t.paste(text);
     };
     const zoom = (e) => {
       if (!e.ctrlKey && !e.metaKey) return;
@@ -152,6 +202,8 @@ function Shell({ id, fail, cfg, choose }) {
       );
       fit.fit();
     };
+    node.addEventListener("keydown", command, true);
+    node.addEventListener("copy", copySelection, true);
     node.addEventListener("paste", paste, true);
     node.addEventListener("wheel", zoom, { capture: true, passive: false });
     observer.observe(node);
@@ -160,8 +212,11 @@ function Shell({ id, fail, cfg, choose }) {
       try {
         let data = await call("read", { id });
         if (!alive) return;
-        if (data) t.write(Uint8Array.from(atob(data), (c) => c.charCodeAt(0)));
-        setTimeout(read, data ? 1 : 45);
+        if (data) {
+          t.write(Uint8Array.from(atob(data), (c) => c.charCodeAt(0)), () => {
+            if (alive) setTimeout(read, 1);
+          });
+        } else setTimeout(read, 45);
       } catch (e) {
         if (alive) fail(e);
       }
@@ -170,6 +225,12 @@ function Shell({ id, fail, cfg, choose }) {
     return () => {
       alive = false;
       observer.disconnect();
+      cancelAnimationFrame(repaint);
+      window.removeEventListener("focus", redraw);
+      document.removeEventListener("visibilitychange", redraw);
+      node.removeEventListener("paste", redraw, true);
+      node.removeEventListener("keydown", command, true);
+      node.removeEventListener("copy", copySelection, true);
       node.removeEventListener("paste", paste, true);
       node.removeEventListener("wheel", zoom, true);
       t.dispose();
@@ -1305,6 +1366,7 @@ function App() {
       if (
         (e.ctrlKey || e.metaKey) &&
         e.key.toLowerCase() === "k" &&
+        !(e.target instanceof Element && e.target.closest(".terminal-host")) &&
         !edit &&
         !login &&
         !(e.target instanceof HTMLElement && e.target.isContentEditable)

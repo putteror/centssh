@@ -1,6 +1,6 @@
-# CentSSH 1.0.0 • Private release candidate — Mac ดู MAC-START.md
+# CentSSH 1.0.2 • Private release candidate — Mac ดู MAC-START.md
 
-เปิด release/CentSSH_1.0.0_x64.exe บน Windows x64 ที่มี WebView2 หรือใช้ Setup/MSI อย่างใดอย่างหนึ่ง ไฟล์ทดลองยังไม่ได้ลงนาม
+เปิด release/CentSSH_1.0.2_x64.exe บน Windows x64 ที่มี WebView2 หรือใช้ Setup/MSI อย่างใดอย่างหนึ่ง ไฟล์ทดลองยังไม่ได้ลงนาม
 
 - Settings > Appearance เลือกธีมสว่าง Arctic White, Soft Gray, Porcelain Blue หรือ Warm Ivory รวมถึงธีมมืด 4 แบบและ System
 - Terminal > Monitor อ่าน CPU, RAM, ดิสก์ /, เครือข่าย และ uptime บน Linux ทุก 5 วินาทีผ่าน SSH แยกช่อง ต้องมี /proc, awk และ df รอสองรอบสำหรับ CPU และเครือข่าย กด Stop เมื่อเลิกใช้ เพราะเปลี่ยนหน้าแล้วยังอ่านต่อ
@@ -40,7 +40,7 @@ npm run tauri -- build
 - ลากไฟล์จาก Explorer ลงแผง Remote ได้ ส่วนโฟลเดอร์ใช้แผง Local เลือกไฟล์แล้วกด External เพื่อเปิดสำเนาฝั่ง Local ด้วยโปรแกรมแก้ข้อความของ OS กด Upload saved changes หลังบันทึกหากต้องการส่งกลับ สำเนายังคงอยู่บนเครื่อง
 - Delete ลบถาวร เฉพาะไฟล์และโฟลเดอร์ว่าง chmod เปลี่ยนสิทธิ์ฝั่ง Remote ใช้เลขฐานแปด
 - คิว Transfers มีประวัติ 100 รายการต่อ Site ใน SQLite รวมชื่อไฟล์ เวลา ทิศทางและผลลัพธ์ Retry ใช้ได้ภายใน session เดิม
-- Terminal คลิกขวา Copy/Paste, Ctrl + scroll, Fullscreen, ลากแท็บเพื่อจัดลำดับ เปิดหลายแท็บแล้วเลือก Split แสดงทุกแท็บ Terminal
+- Terminal บน Mac เลือกข้อความแล้วใช้ Cmd+C และใช้ Cmd+V เพื่อวาง กด Ctrl+C เพื่อหยุดคำสั่ง หรือคลิกขวา Copy/Paste, Ctrl + scroll, Fullscreen, ลากแท็บเพื่อจัดลำดับ เปิดหลายแท็บแล้วเลือก Split แสดงทุกแท็บ Terminal
 - เมื่อหลุด กด Reconnect เพื่อเชื่อมต่อใหม่ ไม่มีการรันคำสั่งเดิมซ้ำ Connect ms คือเวลาสร้าง TCP ครั้งแรก SFTP ms คือเวลาเรียก realpath เมื่อส่ง keepalive
 - หลัง npm run build ทดสอบ UI จำลองบนเครื่องที่มี Edge ด้วย npm ci --prefix tests/ui แล้ว node tests/ui/views70.cjs
 
