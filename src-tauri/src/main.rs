@@ -14,6 +14,8 @@ use std::{
 };
 use tauri::Manager;
 type R<T> = Result<T, Box<dyn std::error::Error>>;
+#[cfg(any(target_os = "macos", test))]
+mod clipboard;
 mod transfer;
 mod workspace;
 use transfer::Transfer;
@@ -223,6 +225,13 @@ fn rpc(st: &State, standard: PathBuf, home: PathBuf, op: &str, a: V) -> R<V> {
         .get(id)
         .cloned()
         .ok_or("Disconnected")?;
+    #[cfg(target_os = "macos")]
+    if matches!(op, "clipboard_read" | "clipboard_write") {
+        if ptr.lock().unwrap().term.is_none() {
+            return Err("No active terminal".into());
+        }
+        return clipboard::access(op, s("text"));
+    }
     let l = &mut *ptr.lock().unwrap();
     let sess = &l.session;
     match op {

@@ -13,6 +13,9 @@ const { chromium } = require("playwright-core"),
         });
       return route.abort();
     });
+    if (process.env.MOCK_MAC) await p.addInitScript(() => {
+      Object.defineProperty(navigator, "platform", {value: "MacIntel"});
+    });
     await p.addInitScript(() => {
       window.ops = [];
       window.writes = [];
@@ -34,6 +37,8 @@ const { chromium } = require("playwright-core"),
             return a.chunk ? atob(a.chunk).length : 0;
           }
           window.ops.push(op);
+          if (op === "clipboard_read") return window.clip;
+          if (op === "clipboard_write") { window.clip = a.text; return null; }
 if(op==="monitor")return {total:100,idle:45,ram:62,disk:23,uptime:90000,rx:1000,tx:500}
 if(op==="text")return "mock content"
 if(op==="edit_text"){window.edited=a;return null}
@@ -171,13 +176,10 @@ if(op==="edit_text"){window.edited=a;return null}
       .getByText("Hello terminal", { exact: false })
       .first()
       .waitFor();
-    assert.equal(
-      await p
-        .locator(".xterm-rows span")
-        .first()
-        .evaluate((el) => getComputedStyle(el).color),
-      "rgb(255, 204, 120)",
-    );
+    await p.waitForFunction(() => {
+      const span = document.querySelector(".xterm-rows span");
+      return span && getComputedStyle(span).color === "rgb(255, 204, 120)";
+    });
 
     const word = await p.locator(".xterm-rows span").first().boundingBox();
     await p.mouse.dblclick(word.x + 5, word.y + 5);
@@ -202,6 +204,32 @@ if(op==="edit_text"){window.edited=a;return null}
       window.clip = "a".repeat(2041) + "🙂\n" + "ทดสอบ\n".repeat(4000);
     });
     await p.locator(".xterm-rows").getByText("GNU nano").waitFor();
+    if (process.env.MOCK_MAC) {
+      assert(await p.evaluate(() => ["clipboard_read", "clipboard_write"].every(o => window.ops.includes(o))));
+      await p.evaluate(() => window.nanoFrame = "\x1b[?1000h\x1b[2;1HSELECTABLE");
+      const label = p.locator(".xterm-rows").getByText("SELECTABLE");
+      await label.waitFor();
+      const box = await label.boundingBox();
+      await p.keyboard.down("Alt");
+      await p.mouse.move(box.x + 1, box.y + 5);
+      await p.mouse.down();
+      await p.mouse.move(box.x + 45, box.y + 5, {steps:5});
+      await p.mouse.up();
+      await p.keyboard.up("Alt");
+      await p.mouse.click(box.x + 8, box.y + 5, {button:"right"});
+      await p.locator(".context button").first().click();
+      assert.match(await p.evaluate(() => window.clip), /^SEL/);
+      await p.evaluate(() => window.nanoFrame = "\x1b[?1000l\x1b[3;1HMOUSE-OFF");
+      await p.locator(".xterm-rows").getByText("MOUSE-OFF").waitFor();
+      await p.mouse.click(box.x + 8, box.y + 5, {button:"right"});
+      await p.locator(".context button").last().click();
+      await p.waitForFunction(() => window.writes.some(t => t.includes("SEL")));
+      await p.evaluate(() => {
+        window.writes = [];
+        window.clip = "a".repeat(2041) + "🙂\n" + "ทดสอบ\n".repeat(4000);
+      });
+      console.log("PASS macOS mock IPC, Option-drag with mouse reporting and context copy/paste");
+    }
     p.once("dialog", d => d.accept());
     await p.keyboard.press("Meta+v");
     await p.keyboard.press("Control+k");
@@ -296,7 +324,7 @@ await pane.locator('[title="Open in CentSSH editor"]').click()
 await p.locator(".cm-content").waitFor()
 if(i===1){
 await p.locator(".cm-content").click()
-await p.keyboard.press("Control+a")
+await p.keyboard.press(process.env.MOCK_MAC ? "Meta+a" : "Control+a")
 await p.keyboard.insertText("updated")
 p.once("dialog",d=>d.accept())
 await p.getByRole("button",{name:"Save",exact:true}).click()
@@ -508,7 +536,7 @@ console.log("PASS monitor toggle, multiple editor tabs and remote save")
     await remotePane.locator("tbody tr").nth(1).click();
     await remotePane.locator('[title="Open in CentSSH editor"]').click();
     await activeSession.locator(".cm-content").click();
-    await p.keyboard.press("Control+a");
+    await p.keyboard.press(process.env.MOCK_MAC ? "Meta+a" : "Control+a");
     await p.keyboard.insertText("unsaved recovery");
     await activeSession.locator('[data-dirty="true"]').waitFor();
     await activeSession.evaluate(el => window.dropSession = el.dataset.session);

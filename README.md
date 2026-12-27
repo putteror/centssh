@@ -1,6 +1,6 @@
-# CentSSH 1.0.2 • Private release candidate — Mac ดู MAC-START.md
+# CentSSH 1.0.3 • Private release candidate — Mac ดู MAC-START.md
 
-เปิด release/CentSSH_1.0.2_x64.exe บน Windows x64 ที่มี WebView2 หรือใช้ Setup/MSI อย่างใดอย่างหนึ่ง ไฟล์ทดลองยังไม่ได้ลงนาม
+เปิด release/CentSSH_1.0.3_x64.exe บน Windows x64 ที่มี WebView2 หรือใช้ Setup/MSI อย่างใดอย่างหนึ่ง ไฟล์ทดลองยังไม่ได้ลงนาม
 
 - Settings > Appearance เลือกธีมสว่าง Arctic White, Soft Gray, Porcelain Blue หรือ Warm Ivory รวมถึงธีมมืด 4 แบบและ System
 - Terminal > Monitor อ่าน CPU, RAM, ดิสก์ /, เครือข่าย และ uptime บน Linux ทุก 5 วินาทีผ่าน SSH แยกช่อง ต้องมี /proc, awk และ df รอสองรอบสำหรับ CPU และเครือข่าย กด Stop เมื่อเลิกใช้ เพราะเปลี่ยนหน้าแล้วยังอ่านต่อ

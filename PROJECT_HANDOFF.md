@@ -91,3 +91,6 @@ Windows x64 EXE NSIS MSI และ Mac-Build ZIP แบบซอร์สพร�
 
 ## 1.0.2 Terminal paste
 แบ่ง write ไม่เกิน 2048 UTF-16 code units ไม่แยก surrogate pair รักษาลำดับการวาง รอ xterm ประมวลผลก่อนอ่านต่อ refresh เมื่อวางและกลับมาโฟกัส ให้ Terminal รับ Ctrl+K ผ่าน TypeScript/Vite และ Edge จำลอง alternate screen, bracketed paste 4000 บรรทัดไทยกับ emoji, redraw และออกจากหน้าจอ GNU nano 7.2 ใน PTY Windows ทดสอบแยก วางหลายบรรทัดและบันทึกได้ ไม่พบจอดำ ยังไม่ได้ยืนยันบน Mac หรือ SSH จริง
+
+## 1.0.3 macOS Terminal clipboard
+ใช้ pbcopy/pbpaste ผ่าน pipe เฉพาะ session ที่เปิด Terminal จำกัดข้อความ 8 MiB, Option+ลากเลือกขณะโปรแกรมจับเมาส์, เมนูคลิกขวาและ Command+C/V ตรวจ focus ก่อนวาง ผ่าน TypeScript/Vite, Edge ปกติและ MOCK_MAC=1 จำลอง IPC, Rust release 3 tests ผ่าน ไม่ได้รัน bulk ซ้ำ ยังไม่ได้ทดสอบ clipboard, WKWebView และ nano บน Mac จริง

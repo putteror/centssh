@@ -1,3 +1,7 @@
+# CentSSH 1.0.3 • Mac terminal clipboard
+
+Use Command+C/V or the context menu. Option-drag selects text when mouse reporting is active. Native text clipboard bridge limited to 8 MiB. Tested with simulated Mac IPC, pending verification on macOS.
+
 # CentSSH 1.0.2 • Terminal paste
 
 Queued Unicode paste chunks, terminal redraw and Ctrl+K handling. Mac black-screen report still needs native verification.

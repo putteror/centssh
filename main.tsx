@@ -78,8 +78,13 @@ const defaults = {
   palette: "Classic CMD",
 };
 let config = defaults;
+const macTerminal = /^Mac/.test(navigator.platform);
 function Shell({ id, fail, cfg, choose }) {
   const [menu, setMenu] = state(null);
+  const pasting = useRef(false);
+  const copyText = (text: string) => macTerminal
+    ? call("clipboard_write", { id, text })
+    : navigator.clipboard.writeText(text);
   function allow(text) {
     return (
       !/[\r\n]/.test(text) ||
@@ -91,18 +96,28 @@ function Shell({ id, fail, cfg, choose }) {
   async function clipboard(copy) {
     setMenu(null);
     const t = term.current;
+    if (!t || (!copy && pasting.current)) return;
+    if (!copy) pasting.current = true;
+    t.focus();
     try {
       if (copy) {
         if (!t.hasSelection()) return;
-        await navigator.clipboard.writeText(t.getSelection());
+        await copyText(t.getSelection());
+      } else {
+        const value = macTerminal
+          ? await call("clipboard_read", { id })
+          : await navigator.clipboard.readText();
+        if (term.current === t && el.current?.clientWidth &&
+            el.current.contains(document.activeElement) && value && allow(value)) {
+          t.paste(value);
+          t.refresh(0, t.rows - 1);
+        }
       }
-      else {
-        const value = await navigator.clipboard.readText();
-        if (term.current === t && el.current?.isConnected && value && allow(value)) t.paste(value);
-      }
-      t.focus();
-    } catch {
-      alert("Clipboard access was denied. Try the system Edit menu.");
+    } catch (e) {
+      alert(String(e).includes("8 MiB") ? "Clipboard text exceeds 8 MiB." :
+        "Clipboard unavailable. Try the system Edit menu.");
+    } finally {
+      if (!copy) pasting.current = false;
     }
   }
   const el = useRef(null),
@@ -113,6 +128,8 @@ function Shell({ id, fail, cfg, choose }) {
     const { copy, palette, ...settings } = cfg;
     const t = (term.current = new Terminal({
         ...settings,
+        macOptionClickForcesSelection: true,
+        altClickMovesCursor: !macTerminal,
         theme: colors(palette),
       })),
       fit = (fitter.current = new FitAddon());
@@ -148,9 +165,14 @@ function Shell({ id, fail, cfg, choose }) {
     };
     t.onData((text) => send("write", { text }));
     t.onResize((d) => send("size", d));
+    let autoCopy: ReturnType<typeof setTimeout>;
     t.onSelectionChange(() => {
-      if (config.copy && t.hasSelection())
-        navigator.clipboard.writeText(t.getSelection()).catch(() => {});
+      clearTimeout(autoCopy);
+      if (config.copy && t.hasSelection()) {
+        autoCopy = setTimeout(() => {
+          if (alive && t.hasSelection()) copyText(t.getSelection()).catch(() => {});
+        }, 150);
+      }
     });
     const observer = new ResizeObserver(() => {
       if (el.current?.clientWidth) {
@@ -172,10 +194,10 @@ function Shell({ id, fail, cfg, choose }) {
     // WKWebView may deliver a native Edit event instead of a Command keydown.
     const command = (e: KeyboardEvent) => {
       if (!e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.isComposing) return;
-      const key = e.key.toLowerCase();
+      const key = e.code === "KeyC" ? "c" : e.code === "KeyV" ? "v" : e.key.toLowerCase();
       if (key !== "c" && key !== "v") return;
       if (key === "c" && !t.hasSelection()) return;
-      if (!navigator.clipboard) return;
+      if (!macTerminal && !navigator.clipboard) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       if (!e.repeat) void clipboard(key === "c").then(redraw);
@@ -190,7 +212,7 @@ function Shell({ id, fail, cfg, choose }) {
       const text = e.clipboardData?.getData("text/plain");
       e.preventDefault();
       e.stopImmediatePropagation();
-      if (text && allow(text)) t.paste(text);
+      if (!pasting.current && text && allow(text)) t.paste(text);
     };
     const zoom = (e) => {
       if (!e.ctrlKey && !e.metaKey) return;
@@ -225,6 +247,7 @@ function Shell({ id, fail, cfg, choose }) {
     return () => {
       alive = false;
       observer.disconnect();
+      clearTimeout(autoCopy);
       cancelAnimationFrame(repaint);
       window.removeEventListener("focus", redraw);
       document.removeEventListener("visibilitychange", redraw);
@@ -296,8 +319,9 @@ function Shell({ id, fail, cfg, choose }) {
       </div>
       {menu && (
         <div className="context" style={menu}>
-          <button onClick={() => clipboard(true)}>Copy</button>
-          <button onClick={() => clipboard(false)}>Paste</button>
+          <button disabled={!term.current?.hasSelection()} onClick={() => clipboard(true)}>Copy{macTerminal && " ⌘C"}</button>
+          <button onClick={() => clipboard(false)}>Paste{macTerminal && " ⌘V"}</button>
+          {macTerminal && <small>⌥ + drag to select</small>}
         </div>
       )}
     </section>
